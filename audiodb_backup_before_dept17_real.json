@@ -1,0 +1,36 @@
+[
+  {
+    "id": 318,
+    "subjectId": 40,
+    "qset": 1,
+    "departmentId": 17,
+    "examType": "GCC",
+    "code_a": "50_1A.mp3",
+    "code_b": "50_1B.mp3",
+    "code_t": "50_1T.mp3",
+    "audio1": "50_1A.mp3",
+    "passage1": "https://shorthand2026.s3.ap-south-1.amazonaws.com/audio_jan26/50_1A.mp3",
+    "audio2": "50_1B.mp3",
+    "passage2": "https://shorthand2026.s3.ap-south-1.amazonaws.com/audio_jan26/50_1B.mp3",
+    "testaudio": "https://shorthand2026.s3.ap-south-1.amazonaws.com/audio_jan26/50_1T.mp3",
+    "textPassageA": null,
+    "textPassageB": null
+  },
+  {
+    "id": 319,
+    "subjectId": 41,
+    "qset": 1,
+    "departmentId": 17,
+    "examType": "GCC",
+    "code_a": "60_0A.mp3",
+    "code_b": "60_0B.mp3",
+    "code_t": "54_2T.mp3",
+    "audio1": "60_0A.mp3",
+    "passage1": "https://shorthand2026.s3.ap-south-1.amazonaws.com/audio_jan26/60_0A.mp3",
+    "audio2": "60_0B.mp3",
+    "passage2": "https://shorthand2026.s3.ap-south-1.amazonaws.com/audio_jan26/60_0B.mp3",
+    "testaudio": "https://shorthand2026.s3.ap-south-1.amazonaws.com/audio_jan26/60_2T.mp3",
+    "textPassageA": null,
+    "textPassageB": null
+  }
+]

@@ -190,7 +190,7 @@ exports.getStudentDetails = async (req, res) => {
 
     const studentQuery = 'SELECT * FROM students WHERE student_id = ?';
     const subjectsQuery = 'SELECT * FROM subjectsdb WHERE subjectId = ? AND examType = ?';
-    const batchQuery = 'SELECT * FROM batchdb WHERE batchNo = ?';
+    const batchQuery = 'SELECT * FROM batchdb WHERE batchNo = ? AND departmentId = ?';
     const deptQuery = 'SELECT examType FROM departmentdb WHERE departmentId = ?';
 
     try {
@@ -205,10 +205,11 @@ exports.getStudentDetails = async (req, res) => {
         // console.log('Student data retrieved');
         const batch = student.batchNo
 
-        const [batchs] = await connection.query(batchQuery, [batch]);
+        // Batch numbers repeat across departments, so the department must be part of the lookup
+        const [batchs] = await connection.query(batchQuery, [batch, student.departmentId]);
 
         const batch1 = batchs[0]
-        const batchDate1 = batch1.batchdate
+        const batchDate1 = batch1 ? batch1.batchdate : student.batchdate
 
         let subjectsId;
         try {
