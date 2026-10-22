@@ -91,11 +91,11 @@ async function createBlankAnswerSheet(doc,data)  {
 
 
 
-async function getData(center, batchNo) {
+async function getData(center, batchNo, departmentId) {
   try {
       // console.log(center, batchNo);
-      const query = 'SELECT s.student_id , d.departmentName , d.departmentExam, d.logo from students as s JOIN departmentdb d ON s.departmentId = d.departmentId where s.batchNo = ? AND s.center = ?';
-      const response = await connection.query(query, [batchNo, center]);
+      const query = 'SELECT s.student_id , d.departmentName , d.departmentExam, d.logo from students as s JOIN departmentdb d ON s.departmentId = d.departmentId AND d.departmentStatus = 1 where s.batchNo = ? AND s.center = ?' + (departmentId ? ' AND s.departmentId = ?' : '');
+      const response = await connection.query(query, departmentId ? [batchNo, center, departmentId] : [batchNo, center]);
       
       return { 
           response: response[0], 
@@ -106,9 +106,9 @@ async function getData(center, batchNo) {
   }
 }
 
-async function generateBlankAnswerSheet(doc, center, batchNo) {
+async function generateBlankAnswerSheet(doc, center, batchNo, departmentId) {
   try {
-      const Data = await getData(center, batchNo);
+      const Data = await getData(center, batchNo, departmentId);
       console.log(Data);
 
       const response = Data.response;

@@ -293,7 +293,7 @@ function createAttendanceReport(doc, data) {
 const getData = async (center, batchNo, departmentId) => {
     try {
         console.log(center, batchNo);
-        const query = 'SELECT s.fullname, s.student_id, s.base64, s.sign_base64, sub.subject_name_short, d.departmentName, d.departmentExam, d.logo, d.examType FROM students s JOIN departmentdb d ON s.departmentId = d.departmentId JOIN subjectsdb sub ON s.subjectsId = sub.subjectId AND d.examType = sub.examType WHERE s.center = ? AND s.batchNo = ? AND s.departmentId = ?';
+        const query = 'SELECT s.fullname, s.student_id, s.base64, s.sign_base64, sub.subject_name_short, d.departmentName, d.departmentExam, d.logo, d.examType FROM students s JOIN departmentdb d ON s.departmentId = d.departmentId AND d.departmentStatus = 1 JOIN subjectsdb sub ON s.subjectsId = sub.subjectId AND d.examType = sub.examType WHERE s.center = ? AND s.batchNo = ? AND s.departmentId = ?';
         const response = await connection.query(query, [center, batchNo, departmentId]);
         const batchquery = 'SELECT batchdate, start_time FROM batchdb WHERE batchNo = ? AND departmentId = ?';
         const batchData = await connection.query(batchquery, [batchNo, departmentId]);

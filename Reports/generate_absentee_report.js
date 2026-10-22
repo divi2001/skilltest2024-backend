@@ -55,7 +55,7 @@ function formatTime(timeString) {
 async function getData(center, batchNo, departmentId) {
     try {
         // Modified query to get ALL students, not just absent ones
-        const query = 'SELECT s.student_id, s.loggedin, d.departmentName, d.departmentExam, d.logo FROM students as s JOIN departmentdb d ON s.departmentId = d.departmentId WHERE s.batchNo = ? AND s.center = ? AND s.departmentId = ?';
+        const query = 'SELECT s.student_id, s.loggedin, d.departmentName, d.departmentExam, d.logo FROM students as s JOIN departmentdb d ON s.departmentId = d.departmentId AND d.departmentStatus = 1 WHERE s.batchNo = ? AND s.center = ? AND s.departmentId = ?';
         const response = await connection.query(query, [batchNo, center, departmentId]);
         
         const batchquery = 'SELECT batchdate, start_time FROM batchdb WHERE batchNo = ? AND departmentId = ?';

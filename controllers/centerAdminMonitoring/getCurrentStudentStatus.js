@@ -53,8 +53,8 @@ exports.getCurrentStudentDetails = async (req, res) => {
                 students s
             LEFT JOIN batchdb b ON b.batchNo = s.batchNo AND b.departmentId = s.departmentId
             LEFT JOIN studentlogs sl ON s.student_id = sl.student_id
-            LEFT JOIN departmentdb d ON d.departmentId = s.departmentId
-            WHERE 
+            INNER JOIN departmentdb d ON d.departmentId = s.departmentId AND d.departmentStatus = 1
+            WHERE
                 s.center = ? ${filter}
             GROUP BY  
                 s.batchNo, s.departmentId, d.departmentName, b.start_time, COALESCE(b.batchdate, s.batchdate)
@@ -139,7 +139,7 @@ exports.getDepartments = async (req, res) => {
             SELECT DISTINCT d.departmentId, d.departmentName as department_name
             FROM departmentdb d
             INNER JOIN students s ON s.departmentId = d.departmentId
-            WHERE s.center = ?
+            WHERE s.center = ? AND d.departmentStatus = 1
             ORDER BY d.departmentId;
         `;
         

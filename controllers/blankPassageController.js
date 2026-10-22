@@ -20,7 +20,8 @@ exports.getBlankSubmissionsByCenter = async (req, res) => {
                 s.batchNo,
                 s.batchdate
             FROM blank_passage_submissions bps
-            LEFT JOIN students s ON bps.student_id = s.student_id
+            INNER JOIN students s ON bps.student_id = s.student_id
+            INNER JOIN departmentdb d ON d.departmentId = s.departmentId AND d.departmentStatus = 1
             WHERE bps.center = ?
         `;
 

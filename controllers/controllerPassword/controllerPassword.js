@@ -216,8 +216,8 @@ exports.getBatchwiseControllerPassForCenter = async (req, res) => {
 
         const query = `SELECT c.controller_pass, d.departmentName, b.batchdate 
                       FROM controllerdb c
-                      INNER JOIN batchdb b ON c.batchNo = b.batchNo
-                      INNER JOIN departmentdb d ON b.departmentId = d.departmentId
+                      INNER JOIN batchdb b ON c.batchNo = b.batchNo AND c.departmentId = b.departmentId
+                      INNER JOIN departmentdb d ON b.departmentId = d.departmentId AND d.departmentStatus = 1
                       WHERE c.center = ? AND c.batchNo = ? AND b.departmentId = ?`;
         const [results] = await connection.query(query, [center, batchNo, departmentId]);
 

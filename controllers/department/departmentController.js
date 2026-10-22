@@ -8,13 +8,16 @@ exports.departementLogin = async (req, res) => {
     console.log("Trying Department admin login");
     const { departmentId, password } = req.body;
     console.log(req.body);
-    const departmentdbQuery = 'SELECT departmentId, departmentPassword FROM departmentdb WHERE departmentId = ?';
+    const departmentdbQuery = 'SELECT departmentId, departmentPassword, departmentStatus FROM departmentdb WHERE departmentId = ?';
 
     try {
         const [results] = await connection.query(departmentdbQuery, [departmentId]);
         console.log(results);
         if (results.length > 0) {
             const admin = results[0];
+            if (Number(admin.departmentStatus) !== 1) {
+                return res.status(403).send({ "message": 'This department is not active' });
+            }
             console.log("data: " + admin);
             console.log(admin)
             let decryptedStoredPassword = await decrypt(admin.departmentPassword);
@@ -187,7 +190,7 @@ exports.getStudentsTrackDepartmentwise = async (req, res) => {
         GROUP BY
             student_id
     ) sl ON s.student_id = sl.student_id
-    WHERE s.departmentId = ?`;
+    WHERE s.departmentId = ? AND d.departmentStatus = 1`;
 
     if (batchNo) {
         query += ' AND s.batchNo = ?';
@@ -311,7 +314,7 @@ exports.getStudentsTrackDepartmentwise = async (req, res) => {
 
 // ... rest of the controller methods remain the same
 exports.getDepartmentDetails = async (req, res) => {
-    const department = req.session.departmentId.toString();
+    const department = req.session.departmentId ? req.session.departmentId.toString() : null;
     console.log(department);
     if (!department) {
         return res.status(400).json({ message: "Department admin not logged in" });
@@ -379,7 +382,7 @@ exports.getCurrentStudentDetailsCenterwise = async (req, res) => {
         LEFT JOIN batchdb b ON b.batchNo = s.batchNo AND b.departmentId = s.departmentId
         LEFT JOIN studentlogs sl ON s.student_id = sl.student_id
         WHERE 
-            s.departmentId = ? ${filter}
+            s.departmentId = ? AND s.departmentId IN (SELECT departmentId FROM departmentdb WHERE departmentStatus = 1) ${filter}
         GROUP BY  
             s.batchNo, b.start_time, s.batchdate, s.center
         ORDER BY 
@@ -480,7 +483,7 @@ exports.getStageCounts = async (req, res) => {
         subjectsdb sub ON s.subjectsId = sub.subjectId AND d.examType = sub.examType
     LEFT JOIN 
         studentlogs sl ON s.student_id = sl.student_id
-    WHERE s.departmentId = ?`;
+    WHERE s.departmentId = ? AND d.departmentStatus = 1`;
 
     const queryParams = [departmentId];
 

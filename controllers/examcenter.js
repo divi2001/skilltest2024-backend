@@ -176,7 +176,9 @@ exports.getCenterResetRequests = async (req, res) => {
     try {
         // First, check if the student belongs to this center
         const [studentCheck] = await connection.query(
-            'SELECT center FROM students WHERE student_id = ?',
+            `SELECT s.center FROM students s
+             JOIN departmentdb d ON d.departmentId = s.departmentId AND d.departmentStatus = 1
+             WHERE s.student_id = ?`,
             [student_id]
         );
 
@@ -283,13 +285,15 @@ exports.getCenterBatchNumbers = async (req, res) => {
                 b.end_time,
                 COUNT(s.student_id) as student_count
             FROM students s
-            LEFT JOIN batchdb b ON s.batchNo = b.batchNo
-            WHERE s.center = ?
+            JOIN departmentdb d ON d.departmentId = s.departmentId AND d.departmentStatus = 1
+            LEFT JOIN batchdb b ON s.batchNo = b.batchNo AND b.departmentId = s.departmentId
+            WHERE s.center = ?${req.query.departmentId ? ' AND s.departmentId = ?' : ''}
             GROUP BY s.batchNo, s.batchdate, b.start_time, b.end_time
             HAVING COUNT(s.student_id) > 0
             ORDER BY s.batchNo`;
 
-        const [batches] = await connection.query(query, [centerId]);
+        const params = req.query.departmentId ? [centerId, req.query.departmentId] : [centerId];
+        const [batches] = await connection.query(query, params);
 
         // Format dates and times if needed
         const formattedBatches = batches.map(batch => ({
@@ -328,10 +332,12 @@ exports.getCenterData = async (req, res) => {
     try {
         // Fetch reset requests for the center
         const fetchResetRequestsQuery = `
-            SELECT * 
-            FROM resetrequests
-            WHERE center = ?
-            ORDER BY id DESC
+            SELECT r.*
+            FROM resetrequests r
+            JOIN students s ON s.student_id = r.student_id
+            JOIN departmentdb d ON d.departmentId = s.departmentId AND d.departmentStatus = 1
+            WHERE r.center = ?
+            ORDER BY r.id DESC
         `;
         const [resetRequests] = await connection.query(fetchResetRequestsQuery, [centerId]);
 
@@ -548,8 +554,8 @@ exports.getAllAttendanceReport = async (req, res) => {
                 d.departmentName,
                 d.departmentId
             FROM attendance_reports ar
-            LEFT JOIN departmentdb d ON ar.departmentId = d.departmentId
-            WHERE ar.center = ? 
+            INNER JOIN departmentdb d ON ar.departmentId = d.departmentId AND d.departmentStatus = 1
+            WHERE ar.center = ?
             ORDER BY ar.report_date DESC
         `;
 

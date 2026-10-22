@@ -286,7 +286,7 @@ exports.totalLoginCounts = async (req, res) => {
             query += ' JOIN subjectsdb sub ON s.subjectsId = sub.subjectId ';
         }
 
-        query += ' WHERE s.loggedin = 1 ';
+        query += ' WHERE s.loggedin = 1 AND s.departmentId IN (SELECT departmentId FROM departmentdb WHERE departmentStatus = 1) ';
 
         if (departmentId) {
             query += ' AND s.departmentId = ?';

@@ -54,12 +54,15 @@ FROM
     examcenterdb e
 LEFT JOIN 
     pcregistration p ON e.center = p.center
+WHERE 
+    e.departmentId IN (SELECT departmentId FROM departmentdb WHERE departmentStatus = 1)
+    ${req.session.departmentId ? 'AND e.departmentId = ?' : ''}
 GROUP BY 
     e.center, e.max_pc, e.pc_count
 ORDER BY 
     e.center;`
 
-    const [results] =await connection.query(query);
+    const [results] =await connection.query(query, req.session.departmentId ? [req.session.departmentId] : []);
     // console.log(results);
     res.status(200).json({results})
     } catch (error) {
