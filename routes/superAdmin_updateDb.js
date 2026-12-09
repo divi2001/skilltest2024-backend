@@ -17,6 +17,8 @@ const { getAllExperts, updateExpertsdb, insertExpert, getStudentsforExperts, ass
 const HallticketsGeneration = require('../controllers/superAdminController/HallticketsGeneration');
 const { expertdb } = require('../schema/schema');
 const { getAllBatches, updateBatchStatus } = require('../controllers/superAdminController/batchController');
+const batchChangeController = require('../controllers/superAdminController/batchChangeController');
+const isAuthenticatedAdmin = require('../middleware/isAuthAdmin');
 const excelUploadController = require('../controllers/superAdminController/ExcelUploadController');
 const submdoneController = require('../controllers/superAdminController/submDone');
 const backupController = require('../controllers/superAdminController/backupController');
@@ -51,6 +53,10 @@ router.get('/get-student-count-expert', getStudentsforExperts);
 router.get('/get-student-summary-expert', assignedStudentsSummary);
 router.get("/checked-students", submmitedByExperts);
 router.get("/get-all-batches", getAllBatches)
+
+// Move a student to another batch/qset (super admin only)
+router.get('/batch-change/student/:studentId', isAuthenticatedAdmin, batchChangeController.getBatchChangeOptions);
+router.post('/batch-change/move', isAuthenticatedAdmin, batchChangeController.changeStudentBatch);
 
 // Halltickets Generation
 router.get('/download-hall-tickets/:instituteId', HallticketsGeneration.downloadHallTicketsForInstitute);

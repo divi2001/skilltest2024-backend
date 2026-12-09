@@ -188,19 +188,27 @@ def download_audio(url):
         return None
 
 def prepare_audio(audio_bytes, format="mp3"):
-    """Prepare audio for transcription (convert to 16kHz mono WAV)."""
+    """Prepare audio for transcription (convert to 16kHz mono WAV). Returns (wav path, duration in seconds)."""
     try:
         audio = AudioSegment.from_file(io.BytesIO(audio_bytes), format=format)
+        duration = len(audio) / 1000
         # Convert to 16kHz mono, keep full duration
         audio = audio.set_channels(1).set_frame_rate(16000)
-        
+
         temp_file = tempfile.NamedTemporaryFile(suffix=".wav", delete=False)
         audio.export(temp_file.name, format="wav")
         temp_file.close()
-        return temp_file.name
+        return temp_file.name, duration
     except Exception as e:
         print(f"  ⚠ Audio processing failed: {str(e)[:50]}")
-        return None
+        return None, None
+
+def format_duration(seconds):
+    """Seconds -> m:ss (e.g. 425.3 -> '7:05')."""
+    if seconds is None:
+        return ''
+    s = int(round(seconds))
+    return f"{s // 60}:{s % 60:02d}"
 
 def transcribe_whisper(model, audio_path, language=None):
     """Transcribe using Whisper."""
@@ -293,25 +301,26 @@ def process_audio(model, url, audio_type, language):
     
     # Prepare audio (convert/resample)
     format = 'mp3' if '.mp3' in url.lower() else 'wav'
-    audio_path = prepare_audio(audio_bytes, format)
+    audio_path, duration = prepare_audio(audio_bytes, format)
     if not audio_path:
         return {'type': audio_type, 'status': 'failed', 'transcription': ''}
-    
+
     try:
         # Transcribe
         result = transcribe(model, audio_path, language)
-        
+
         if result['success']:
-            print(f"    ✓ {audio_type} transcribed ({len(result['text'])} chars)")
+            print(f"    ✓ {audio_type} transcribed ({len(result['text'])} chars, {format_duration(duration)})")
             return {
                 'type': audio_type,
                 'status': 'success',
                 'transcription': result['text'],
                 'language': result['language'],
-                'probability': result.get('probability', 0)
+                'probability': result.get('probability', 0),
+                'duration': duration
             }
         else:
-            return {'type': audio_type, 'status': 'failed', 'transcription': ''}
+            return {'type': audio_type, 'status': 'failed', 'transcription': '', 'duration': duration}
     finally:
         if audio_path and os.path.exists(audio_path):
             os.unlink(audio_path)
@@ -333,9 +342,9 @@ def generate_excel(results, output_path):
         'passage1', 'passage2',
         'textPassageA', 'textPassageB',
         'subject_name', 'subject_name_short',
-        'passage1_transcription', 'passage1_language',
-        'passage2_transcription', 'passage2_language',
-        'testaudio_transcription', 'testaudio_language'
+        'passage1_transcription', 'passage1_language', 'passage1_duration',
+        'passage2_transcription', 'passage2_language', 'passage2_duration',
+        'testaudio_transcription', 'testaudio_language', 'testaudio_duration'
     ]
     
     # Style headers
@@ -356,7 +365,9 @@ def generate_excel(results, output_path):
         
         # Extract transcriptions
         p1_trans = p1_lang = p2_trans = p2_lang = t_trans = t_lang = ''
-        
+        # Durations are kept even when the transcription failed (the audio itself downloaded)
+        dur = {audio['type']: format_duration(audio.get('duration')) for audio in rec.get('audios', [])}
+
         for audio in rec.get('audios', []):
             if audio['type'] == 'passage1' and audio['status'] == 'success':
                 p1_trans = audio.get('transcription', '')
@@ -376,7 +387,9 @@ def generate_excel(results, output_path):
             record.get('testaudio'), record.get('passage1'), record.get('passage2'),
             record.get('textPassageA'), record.get('textPassageB'),
             record.get('subject_name'), record.get('subject_name_short'),
-            p1_trans, p1_lang, p2_trans, p2_lang, t_trans, t_lang
+            p1_trans, p1_lang, dur.get('passage1', ''),
+            p2_trans, p2_lang, dur.get('passage2', ''),
+            t_trans, t_lang, dur.get('testaudio', '')
         ]
         
         for col_idx, value in enumerate(row_data, 1):
