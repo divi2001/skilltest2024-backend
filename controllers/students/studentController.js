@@ -12,6 +12,35 @@ const { encrypt, decrypt } = require('../../config/encrypt');
 const { request } = require('http');
 const { json } = require('body-parser');
 
+// Login attempts are limited per PC (MAC address), not per IP: many lab PCs
+// report the same IP (e.g. 192.168.56.1, the VirtualBox host-only adapter),
+// so counting per IP blocked every PC of a centre after 30 logins.
+const LOGIN_ATTEMPT_LIMIT = 30; // per PC per hour
+
+// login_requests stores both ip_address and mac_address. Older databases have
+// only ip_address, so add the column once per process when it is missing.
+let loginRequestsMacColumnReady = null;
+function ensureLoginRequestsMacColumn() {
+    if (!loginRequestsMacColumnReady) {
+        loginRequestsMacColumnReady = (async () => {
+            const [cols] = await connection.query("SHOW COLUMNS FROM login_requests LIKE 'mac_address'");
+            if (cols.length > 0) return;
+            try {
+                await connection.query(
+                    'ALTER TABLE login_requests ADD COLUMN mac_address VARCHAR(64) NULL AFTER ip_address, ' +
+                    'ADD INDEX idx_login_requests_mac (mac_address, request_time)'
+                );
+            } catch (err) {
+                // Another server process added it first.
+                if (err.code !== 'ER_DUP_FIELDNAME' && err.code !== 'ER_DUP_KEYNAME') throw err;
+            }
+        })().catch((err) => {
+            loginRequestsMacColumnReady = null; // retry on the next login
+            throw err;
+        });
+    }
+    return loginRequestsMacColumnReady;
+}
 
 exports.loginStudent = async (req, res) => {
     const { userId, password, ipAddress, diskIdentifier, macAddress } = req.body;
@@ -22,22 +51,27 @@ exports.loginStudent = async (req, res) => {
     const defaultMacAddress = macAddress || "default";
 
     try {
-        // Insert login request
+        // Insert login request (IP and MAC address of the PC)
+        await ensureLoginRequestsMacColumn();
+        const requestMac = macAddress ? String(macAddress).trim() : '';
         const insertLoginRequestQuery = `
-            INSERT INTO login_requests (ip_address, request_time)
-            VALUES (?, NOW())
+            INSERT INTO login_requests (ip_address, mac_address, request_time)
+            VALUES (?, ?, NOW())
         `;
-        await connection.query(insertLoginRequestQuery, [defaultIpAddress]);
+        await connection.query(insertLoginRequestQuery, [defaultIpAddress, requestMac || null]);
 
-        // Check for excessive login attempts
-        const checkLoginAttemptsQuery = `
-            SELECT COUNT(*) as attempt_count
-            FROM login_requests
-            WHERE ip_address = ? AND request_time > DATE_SUB(NOW(), INTERVAL 1 HOUR)
-        `;
-        const [loginAttempts] = await connection.query(checkLoginAttemptsQuery, [defaultIpAddress]);
-        ``
-        if (loginAttempts[0].attempt_count > 30) {
+        // Check for excessive login attempts from this PC: by MAC address,
+        // or by IP address if the client sent no MAC address.
+        const checkLoginAttemptsQuery = requestMac
+            ? `SELECT COUNT(*) as attempt_count
+               FROM login_requests
+               WHERE mac_address = ? AND request_time > DATE_SUB(NOW(), INTERVAL 1 HOUR)`
+            : `SELECT COUNT(*) as attempt_count
+               FROM login_requests
+               WHERE ip_address = ? AND mac_address IS NULL AND request_time > DATE_SUB(NOW(), INTERVAL 1 HOUR)`;
+        const [loginAttempts] = await connection.query(checkLoginAttemptsQuery, [requestMac || defaultIpAddress]);
+
+        if (loginAttempts[0].attempt_count > LOGIN_ATTEMPT_LIMIT) {
             return res.status(429).send('Too many login attempts. Please try again later.');
         }
 

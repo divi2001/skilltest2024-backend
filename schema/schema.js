@@ -155,6 +155,7 @@ const schema = {
     login_requests: {
         id: 'INT AUTO_INCREMENT PRIMARY KEY',
         ip_address: 'VARCHAR(255) NOT NULL',
+        mac_address: 'VARCHAR(64) NULL',
         request_time: 'DATETIME NOT NULL',
         INDEX: '(ip_address, request_time)'
     },
